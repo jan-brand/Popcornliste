@@ -12,6 +12,14 @@ import './App.css';
 
 type Tab = 'watchlist' | 'add' | 'random' | 'suggestions' | 'settings';
 
+const NAV_ITEMS: { tab: Tab; label: string; shortLabel: string; icon: string }[] = [
+  { tab: 'watchlist', label: 'Popcornliste', shortLabel: 'Liste', icon: '☷' },
+  { tab: 'add', label: 'Hinzufügen', shortLabel: 'Neu', icon: '+' },
+  { tab: 'random', label: 'Was soll ich schauen?', shortLabel: 'Zufall', icon: '⚄' },
+  { tab: 'suggestions', label: 'Vorschläge', shortLabel: 'Tipps', icon: '✉' },
+  { tab: 'settings', label: 'Einstellungen', shortLabel: 'Einst.', icon: '⚙' },
+];
+
 function AppShell() {
   const { username, logout } = useAuth();
   const [tab, setTab] = useState<Tab>('watchlist');
@@ -24,26 +32,39 @@ function AppShell() {
   return (
     <div className="app-shell">
       <header>
-        <div className="brand">Popcornliste</div>
-        <nav className="main-nav">
-          <button type="button" className={tab === 'watchlist' ? 'active' : ''} onClick={() => setTab('watchlist')}>
-            Popcornliste
-          </button>
-          <button type="button" className={tab === 'add' ? 'active' : ''} onClick={() => setTab('add')}>
-            Hinzufügen
-          </button>
-          <button type="button" className={tab === 'random' ? 'active' : ''} onClick={() => setTab('random')}>
-            Was soll ich schauen?
-          </button>
-          <button type="button" className={tab === 'suggestions' ? 'active' : ''} onClick={() => setTab('suggestions')}>
-            Vorschläge{suggestionCount > 0 ? ` (${suggestionCount})` : ''}
-          </button>
-          <button type="button" className={tab === 'settings' ? 'active' : ''} onClick={() => setTab('settings')}>
-            Einstellungen
-          </button>
+        <div className="brand">
+          Popcornliste
+          <span className="mobile-user">{username}</span>
+        </div>
+        <nav className="main-nav" aria-label="Hauptnavigation">
+          {NAV_ITEMS.map((item) => {
+            const count = item.tab === 'suggestions' && suggestionCount > 0 ? suggestionCount : null;
+            return (
+              <button
+                key={item.tab}
+                type="button"
+                className={tab === item.tab ? 'active' : ''}
+                aria-current={tab === item.tab ? 'page' : undefined}
+                aria-label={item.label + (count ? ` (${count})` : '')}
+                onClick={() => {
+                  if (tab !== item.tab) {
+                    setTab(item.tab);
+                    window.scrollTo(0, 0);
+                  }
+                }}
+              >
+                <span className="nav-desktop-label">{item.label}{count ? ` (${count})` : ''}</span>
+                <span className="nav-mobile-icon" aria-hidden="true">
+                  {item.icon}
+                  {count && <span className="nav-count">{count > 99 ? '99+' : count}</span>}
+                </span>
+                <span className="nav-mobile-label" aria-hidden="true">{item.shortLabel}</span>
+              </button>
+            );
+          })}
         </nav>
         <div className="who">
-          {username}
+          <span className="desktop-user">{username}</span>
           <ThemeToggle />
           <button type="button" onClick={() => void logout()}>Abmelden</button>
         </div>

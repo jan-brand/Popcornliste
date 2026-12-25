@@ -33,6 +33,8 @@ export function WatchlistView() {
   const [genreFilter, setGenreFilter] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<SortKey>('added_desc');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeFilters = Number(mediaFilter !== 'all') + Number(genreFilter !== null) + Number(sort !== 'added_desc');
   const [subscribedProviders, setSubscribedProviders] = useState<string[]>([]);
   const [otherUsers, setOtherUsers] = useState<string[]>([]);
 
@@ -106,7 +108,7 @@ export function WatchlistView() {
       />
 
       <div className="filter-row">
-        <div className="status-filter">
+        <div className="status-filter" role="group" aria-label="Status filtern">
           <button type="button" className={statusFilter === 'all' ? 'active' : ''} onClick={() => setStatusFilter('all')}>
             Alle
           </button>
@@ -117,38 +119,61 @@ export function WatchlistView() {
           ))}
         </div>
 
-        <div className="status-filter">
-          <button type="button" className={mediaFilter === 'all' ? 'active' : ''} onClick={() => setMediaFilter('all')}>
-            Alle
-          </button>
-          <button type="button" className={mediaFilter === 'movie' ? 'active' : ''} onClick={() => setMediaFilter('movie')}>
-            Filme
-          </button>
-          <button type="button" className={mediaFilter === 'tv' ? 'active' : ''} onClick={() => setMediaFilter('tv')}>
-            Serien
-          </button>
-        </div>
-
-        <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Sortierung">
-          <option value="added_desc">Zuletzt hinzugefuegt</option>
-          <option value="title_asc">Titel (A-Z)</option>
-          <option value="year_desc">Jahr (neu zuerst)</option>
-          <option value="rating_desc">Bewertung</option>
-        </select>
-      </div>
-
-      {genres.length > 0 && (
-        <div className="genre-chips">
-          <button type="button" className={genreFilter === null ? 'active' : ''} onClick={() => setGenreFilter(null)}>
-            Alle Genres
-          </button>
-          {genres.map((g) => (
-            <button key={g} type="button" className={genreFilter === g ? 'active' : ''} onClick={() => setGenreFilter(g)}>
-              {g}
+        <button
+          type="button"
+          className="mobile-filter-toggle"
+          aria-expanded={filtersOpen}
+          aria-controls="watchlist-advanced-filters"
+          onClick={() => setFiltersOpen((open) => !open)}
+        >
+          Filter &amp; Sortierung{activeFilters > 0 ? ` (${activeFilters} aktiv)` : ''}
+          <span aria-hidden="true">{filtersOpen ? '−' : '+'}</span>
+        </button>
+        <div className="watchlist-advanced-filters" id="watchlist-advanced-filters" data-open={filtersOpen}>
+          <div className="status-filter" role="group" aria-label="Medientyp filtern">
+            <button type="button" className={mediaFilter === 'all' ? 'active' : ''} onClick={() => setMediaFilter('all')}>
+              Alle
             </button>
-          ))}
+            <button type="button" className={mediaFilter === 'movie' ? 'active' : ''} onClick={() => setMediaFilter('movie')}>
+              Filme
+            </button>
+            <button type="button" className={mediaFilter === 'tv' ? 'active' : ''} onClick={() => setMediaFilter('tv')}>
+              Serien
+            </button>
+          </div>
+
+          <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Sortierung">
+            <option value="added_desc">Zuletzt hinzugefuegt</option>
+            <option value="title_asc">Titel (A-Z)</option>
+            <option value="year_desc">Jahr (neu zuerst)</option>
+            <option value="rating_desc">Bewertung</option>
+          </select>
+
+        {genres.length > 0 && (
+          <div className="genre-filter">
+            <select
+              className="genre-select"
+              aria-label="Genre"
+              value={genreFilter ?? ''}
+              onChange={(e) => setGenreFilter(e.target.value || null)}
+            >
+              <option value="">Alle Genres</option>
+              {genres.map((g) => <option key={g} value={g}>{g}</option>)}
+            </select>
+            <div className="genre-chips">
+            <button type="button" className={genreFilter === null ? 'active' : ''} onClick={() => setGenreFilter(null)}>
+              Alle Genres
+            </button>
+            {genres.map((g) => (
+              <button key={g} type="button" className={genreFilter === g ? 'active' : ''} onClick={() => setGenreFilter(g)}>
+                {g}
+              </button>
+            ))}
+            </div>
+          </div>
+        )}
         </div>
-      )}
+      </div>
 
       {error && <p className="error">{error}</p>}
 

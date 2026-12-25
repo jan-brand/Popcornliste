@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, type CommonRegionProviders, type SearchResult, type Status, type WatchProviders, type WatchlistItem } from '../api';
 import { StarRating } from './StarRating';
 import { ProviderBadges } from './ProviderBadges';
@@ -41,6 +41,7 @@ export function ItemCard({
   otherUsers?: string[];
 }) {
   const [open, setOpen] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const [notes, setNotes] = useState(item.notes ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -164,12 +165,15 @@ export function ItemCard({
   }
 
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+    dialog.showModal();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      dialog.close();
+      document.body.style.overflow = previousOverflow;
     };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
   const upcoming = releaseHint(item);
@@ -183,52 +187,56 @@ export function ItemCard({
           <div className="poster-placeholder" aria-hidden="true">{item.media_type === 'movie' ? '\u{1F3AC}' : '\u{1F4FA}'}</div>
         )}
         <div className="card-body">
-        <a
-          className="title"
-          href={googleSearchUrl(item.title, item.year)}
-          target="_blank"
-          rel="noopener"
-          title={`Bei Google nach "${item.title}" suchen`}
-        >
-          {item.title}{item.year ? ` (${item.year})` : ''}
-        </a>
-        <div className="meta">
-          <span>
-            {item.media_type === 'movie' ? 'Film' : 'Serie'}
-            {durationText(item) ? ` · ${durationText(item)}` : ''}
-            {item.added_by_username ? ` · von ${item.added_by_username}` : ''}
-          </span>
-          {item.vote_average != null && (
-            <span
-              className="tmdb-rating"
-              title={item.vote_count ? `TMDb-Bewertung aus ${item.vote_count} Stimmen` : 'TMDb-Bewertung'}
+          <div className="card-info">
+            <a
+              className="title"
+              href={googleSearchUrl(item.title, item.year)}
+              target="_blank"
+              rel="noopener"
+              title={`Bei Google nach "${item.title}" suchen`}
             >
-              ★ {item.vote_average.toFixed(1)}
-            </span>
-          )}
-        </div>
-        {upcoming && <div className="release-hint">{upcoming}</div>}
+              {item.title}{item.year ? ` (${item.year})` : ''}
+            </a>
+            <div className="meta">
+              <span>
+                {item.media_type === 'movie' ? 'Film' : 'Serie'}
+                {durationText(item) ? ` · ${durationText(item)}` : ''}
+                {item.added_by_username ? ` · von ${item.added_by_username}` : ''}
+              </span>
+              {item.vote_average != null && (
+                <span
+                  className="tmdb-rating"
+                  title={item.vote_count ? `TMDb-Bewertung aus ${item.vote_count} Stimmen` : 'TMDb-Bewertung'}
+                >
+                  ★ {item.vote_average.toFixed(1)}
+                </span>
+              )}
+            </div>
+            {upcoming && <div className="release-hint">{upcoming}</div>}
 
-        <ProviderBadges
-          providers={item.providers}
-          title={item.title}
-          year={item.year}
-          subscribedProviders={subscribedProviders}
-        />
+            <ProviderBadges
+              providers={item.providers}
+              title={item.title}
+              year={item.year}
+              subscribedProviders={subscribedProviders}
+            />
 
-        <div className="status-row">
-          {STATUSES.map((s) => (
-            <button key={s} type="button" className={s === item.status ? 'active' : ''} onClick={() => void setStatus(s)}>
-              {STATUS_LABEL[s]}
+          </div>
+          <div className="card-controls">
+            <div className="status-row" role="group" aria-label="Status">
+              {STATUSES.map((s) => (
+                <button key={s} type="button" className={s === item.status ? 'active' : ''} aria-pressed={s === item.status} onClick={() => void setStatus(s)}>
+                  {STATUS_LABEL[s]}
+                </button>
+              ))}
+            </div>
+
+            <StarRating value={item.rating} onChange={(r) => void setRating(r)} />
+
+            <button type="button" className="toggle-details" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+              {open ? 'Details ausblenden' : 'Details'}
             </button>
-          ))}
-        </div>
-
-        <StarRating value={item.rating} onChange={(r) => void setRating(r)} />
-
-        <button type="button" className="toggle-details" onClick={() => setOpen((v) => !v)}>
-          {open ? 'Details ausblenden' : 'Details'}
-        </button>
+          </div>
         </div>
       </div>
 
@@ -265,10 +273,15 @@ export function ItemCard({
       )}
 
         {open && (
-          <div className="details-overlay" onClick={() => setOpen(false)}>
-            <div className="details-popover" onClick={(e) => e.stopPropagation()}>
+          <dialog
+            ref={dialogRef}
+            className="details-popover"
+            aria-labelledby={`details-title-${item.id}`}
+            onCancel={() => setOpen(false)}
+            onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
+          >
               <div className="details-popover-header">
-                <span className="details-popover-title">{item.title}{item.year ? ` (${item.year})` : ''}</span>
+                <span className="details-popover-title" id={`details-title-${item.id}`}>{item.title}{item.year ? ` (${item.year})` : ''}</span>
                 <button type="button" className="details-popover-close" aria-label="Schliessen" onClick={() => setOpen(false)}>
                   ×
                 </button>
@@ -382,8 +395,7 @@ export function ItemCard({
 
                 {error && <p className="error">{error}</p>}
               </div>
-            </div>
-          </div>
+          </dialog>
         )}
     </div>
   );
