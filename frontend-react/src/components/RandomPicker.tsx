@@ -84,7 +84,7 @@ export function RandomPicker() {
       </div>
 
       <div className="filter-row">
-        <div className="status-filter">
+        <div className="status-filter duration-filter">
           {DURATION_OPTIONS.map((opt) => (
             <button
               key={opt.label}
@@ -108,11 +108,22 @@ export function RandomPicker() {
       </div>
 
       {genres.length > 0 && (
-        <div className="genre-chips">
+        <div className="genre-filter">
+          <select
+            className="genre-select"
+            aria-label="Genre"
+            value={genreFilter ?? ''}
+            onChange={(e) => setGenreFilter(e.target.value || null)}
+          >
+            <option value="">Alle Genres</option>
+            {genres.map((g) => <option key={g} value={g}>{g}</option>)}
+          </select>
+          <div className="genre-chips">
           <button type="button" className={genreFilter === null ? 'active' : ''} onClick={() => setGenreFilter(null)}>Alle Genres</button>
           {genres.map((g) => (
             <button key={g} type="button" className={genreFilter === g ? 'active' : ''} onClick={() => setGenreFilter(g)}>{g}</button>
           ))}
+          </div>
         </div>
       )}
 
